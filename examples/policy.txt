@@ -1,0 +1,4 @@
+Employees receive 20 days of paid annual leave.
+Employees may work remotely two days per week.
+Expense claims must be submitted within 30 days.
+Contractors do not receive paid annual leave.
