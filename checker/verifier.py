@@ -50,6 +50,19 @@ def has_negation(text: str) -> bool:
     return any(word in NEGATION or word.endswith("n't") for word in words(text))
 
 
+def directly_contradicts(first: str, second: str) -> bool:
+    """Detect matching wording with opposite explicit negation."""
+    ignored = STOP_WORDS | NEGATION | {"do", "does", "did"}
+    first_terms = words(first) - ignored
+    second_terms = words(second) - ignored
+    return (
+        bool(first_terms)
+        and first_terms == second_terms
+        and numbers(first) == numbers(second)
+        and has_negation(first) != has_negation(second)
+    )
+
+
 def verify_claim(claim: str, policy_sentences: list[str], threshold: float = 0.5) -> Result:
     """Retrieve a relevant sentence and apply conservative verdict rules."""
     if not 0 < threshold <= 1:
@@ -58,9 +71,29 @@ def verify_claim(claim: str, policy_sentences: list[str], threshold: float = 0.5
         raise ValueError("claim must contain text")
     if claim.rstrip().endswith("?"):
         return Result(claim, Verdict.UNSUPPORTED, None, "A question does not assert a claim.")
-    for sentence in policy_sentences:
-        if not sentence.rstrip().endswith("?") and normalize(claim) == normalize(sentence):
-            return Result(claim, Verdict.SUPPORTED, sentence, "The complete normalized claim matches the policy sentence.")
+    exact_matches = [
+        sentence for sentence in policy_sentences
+        if not sentence.rstrip().endswith("?") and normalize(claim) == normalize(sentence)
+    ]
+    for exact_match in exact_matches:
+        contradictory = next(
+            (
+                sentence for sentence in policy_sentences
+                if normalize(sentence) != normalize(exact_match)
+                and not sentence.rstrip().endswith("?")
+                and directly_contradicts(exact_match, sentence)
+            ),
+            None,
+        )
+        if contradictory is not None:
+            return Result(
+                claim,
+                Verdict.UNSUPPORTED,
+                contradictory,
+                "A directly contradictory policy sentence has the same key wording with opposite explicit negation.",
+            )
+    if exact_matches:
+        return Result(claim, Verdict.SUPPORTED, exact_matches[0], "The complete normalized claim matches the policy sentence.")
 
     claim_words = content_words(claim)
     candidates = []

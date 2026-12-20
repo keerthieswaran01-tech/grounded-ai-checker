@@ -14,6 +14,23 @@ def test_supported_preserves_evidence():
     assert result.explanation
 
 
+def test_exact_match_without_contradiction_is_supported():
+    result = verify_answer("Employees receive leave.", "Employees receive leave.")[0]
+    assert result.verdict == Verdict.SUPPORTED
+    assert result.evidence == "Employees receive leave."
+
+
+@pytest.mark.parametrize("policy", [
+    "Employees receive leave.\nEmployees do not receive leave.",
+    "Employees do not receive leave.\nEmployees receive leave.",
+])
+def test_exact_match_with_direct_contradiction_is_unsupported_in_either_order(policy):
+    result = verify_answer(policy, "Employees receive leave.")[0]
+    assert result.verdict == Verdict.UNSUPPORTED
+    assert result.evidence == "Employees do not receive leave."
+    assert "directly contradictory" in result.explanation
+
+
 def test_partial_unmatched_detail():
     result = verify_answer(POLICY, "Employees receive 20 days of paid annual leave with a cash bonus.")[0]
     assert result.verdict == Verdict.PARTIALLY_SUPPORTED

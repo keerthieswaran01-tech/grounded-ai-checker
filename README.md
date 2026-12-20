@@ -34,7 +34,7 @@ After installation, `grounded-check` is also available. Use `--threshold 0.7` to
 ## Design decisions
 
 1. Split answers at sentence boundaries and at selected semicolons or conjunctions followed by an explicit subject. Keep wrapped lines and potentially scoped qualifiers together. Preserve policy sentences for evidence.
-2. Mark a claim `SUPPORTED` only when its complete text matches a policy sentence after case, whitespace and terminal period or exclamation mark normalization. Questions do not receive support.
+2. Mark a claim `SUPPORTED` only when its complete text matches a policy sentence after case, whitespace and terminal period or exclamation mark normalization, and no other policy sentence has the same key wording with opposite explicit negation. Questions do not receive support.
 3. Otherwise, rank policy sentences by the fraction of claim content words they share. Require at least two shared words and the configured threshold.
 4. For related sentences, differing digit-based numeric values or explicit negation produce `UNSUPPORTED`. Other nonmatching claims receive `PARTIALLY_SUPPORTED` with unmatched words or a phrasing warning. Without a sufficiently related sentence, return `UNSUPPORTED` with no evidence.
 
